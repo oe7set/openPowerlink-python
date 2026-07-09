@@ -1,0 +1,26 @@
+# Declarative description of the POWERLINK network for gen_config.py.
+#
+# This drives the bootstrap generator (config-tools/gen_config.py) which emits
+# mnobd.cdc + xap.h for the daemon. Keep it in sync with the physical bus.
+#
+# Hardware: B&R X20 BC8083 bus coupler (Controlled Node) with, in slot order:
+#   1) X20 DI 9371  -> 12 digital inputs
+#   2) X20 DO 9322  -> 12 digital outputs
+#   3) X20 AI 4622  ->  4 analog inputs   (INT16)
+#   4) X20 AO 4622  ->  4 analog outputs  (INT16)
+
+mn_node_id: 240        # openPOWERLINK Managing Node ID (0xF0), do not change
+cn_node_id: 1          # BC8083 rotary node-number switch setting
+
+cycle_us: 5000         # POWERLINK cycle time in microseconds (0x1006).
+                       # Start conservative on the USB NIC; lower cautiously.
+
+di_count: 12           # X20 DI 9371
+do_count: 12           # X20 DO 9322
+ai_count: 4            # X20 AI 4622
+ao_count: 4            # X20 AO 4622
+
+# Bytes reserved in the PReq/PRes frames. Must be >= the mapped payload
+# (outputs: 2 + 4*2 = 10 bytes; inputs: 2 + 4*2 = 10 bytes). 36 is generous.
+preq_payload: 36
+pres_payload: 36
