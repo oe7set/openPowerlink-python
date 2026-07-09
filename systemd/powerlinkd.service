@@ -1,0 +1,41 @@
+[Unit]
+Description=openPOWERLINK MN daemon for B&R X20 BC8083
+Documentation=file:/opt/openPowerlink-python/README.md
+# POWERLINK runs on a dedicated link; wait until the interface exists.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# The daemon needs:
+#   - raw packet sockets           -> CAP_NET_RAW
+#   - interface / vEth IP config   -> CAP_NET_ADMIN
+#   - real-time scheduling (SCHED_RR) + mlockall
+# Running as root is the simplest way to satisfy all of these on the target.
+User=root
+
+# Defaults; override in /etc/default/powerlinkd (EnvironmentFile below).
+Environment=PL_DEV=eth0
+Environment=PL_CYCLE_US=5000
+EnvironmentFile=-/etc/default/powerlinkd
+
+WorkingDirectory=/etc/powerlink
+
+# Bring the POWERLINK interface up (ignore failure if already up / different path).
+ExecStartPre=-/sbin/ip link set ${PL_DEV} up
+
+ExecStart=/usr/local/bin/powerlinkd -d ${PL_DEV} -c /etc/powerlink/mnobd.cdc -y ${PL_CYCLE_US}
+
+# Boost the NIC IRQ/softirq threads if the helper is installed (optional).
+ExecStartPost=-/usr/local/bin/set_prio ${PL_DEV}
+
+Restart=on-failure
+RestartSec=2
+
+# Real-time limits.
+LimitMEMLOCK=infinity
+LimitRTPRIO=99
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+# Environment overrides for the powerlinkd systemd service.
+# Installed to /etc/default/powerlinkd by scripts/install_service.sh.
+
+# Ethernet interface the POWERLINK MN runs on.
+PL_DEV=eth0
+
+# POWERLINK cycle length hint in microseconds. The authoritative cycle time
+# comes from object 0x1006 in mnobd.cdc; this is only used for error detection.
+PL_CYCLE_US=5000
