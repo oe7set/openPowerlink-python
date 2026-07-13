@@ -28,6 +28,7 @@ static tOplkError processStateChangeEvent(const tEventNmtStateChange* pStateChan
 static tOplkError processErrorWarningEvent(const tEventError* pError_p);
 static tOplkError processNodeEvent(const tOplkApiEventNode* pNode_p);
 static tOplkError processCfmResultEvent(const tOplkApiEventCfmResult* pResult_p);
+static tOplkError processCfmProgressEvent(const tCfmEventCnProgress* pProgress_p);
 static void       setFlag(uint32_t flag_p, int on_p);
 
 //============================================================================//
@@ -64,6 +65,10 @@ tOplkError processEvents(tOplkApiEventType eventType_p,
 
         case kOplkApiEventCfmResult:
             ret = processCfmResultEvent(&pEventArg_p->cfmResult);
+            break;
+
+        case kOplkApiEventCfmProgress:
+            ret = processCfmProgressEvent(&pEventArg_p->cfmProgress);
             break;
 
         default:
@@ -167,6 +172,29 @@ static tOplkError processCfmResultEvent(const tOplkApiEventCfmResult* pResult_p)
 
         default:
             break;
+    }
+
+    return kErrorOk;
+}
+
+static tOplkError processCfmProgressEvent(const tCfmEventCnProgress* pProgress_p)
+{
+    /* Report which object the CFM is downloading and, crucially, the SDO abort
+     * code if the CN rejects one -- this pinpoints the offending CDC record. */
+    if ((pProgress_p->sdoAbortCode != 0) || (pProgress_p->error != kErrorOk))
+    {
+        fprintf(stderr,
+                "[powerlinkd] node %u CFM download REJECTED at object "
+                "0x%04X/%02X: SDO abort 0x%08X, error %s (0x%04X) "
+                "[%zu/%zu bytes]\n",
+                pProgress_p->nodeId,
+                pProgress_p->objectIndex,
+                pProgress_p->objectSubIndex,
+                pProgress_p->sdoAbortCode,
+                debugstr_getRetValStr(pProgress_p->error),
+                pProgress_p->error,
+                pProgress_p->bytesDownloaded,
+                pProgress_p->totalNumberOfBytes);
     }
 
     return kErrorOk;
