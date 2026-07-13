@@ -148,7 +148,12 @@ static tOplkError processNodeEvent(const tOplkApiEventNode* pNode_p)
             break;
 
         case kNmtNodeEventError:
-            fprintf(stderr, "[powerlinkd] node %u reported an error\n", pNode_p->nodeId);
+            /* The CN posted an NMT/emergency error. errorCode is an EPL error
+             * code (E_xxx from EPL); print it so the cause is visible. */
+            fprintf(stderr,
+                    "[powerlinkd] node %u reported an error: errorCode 0x%04X\n",
+                    pNode_p->nodeId,
+                    pNode_p->errorCode);
             break;
 
         default:
