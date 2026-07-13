@@ -102,23 +102,38 @@ int main(int argc, char* argv[])
     eventConfig.pShm    = pShm_l;
     initEvents(&eventConfig);
 
-    ret = initPowerlink(&opts);
-    if (ret != kErrorOk)
-        goto Exit;
+    /* Supervisor loop: (re)initialise the whole stack and run until it either
+     * shuts down cleanly (SIGTERM) or hits a critical error. On a critical
+     * error we tear down and rebuild rather than exiting, so a transient fault
+     * (CN drop, link glitch, config abort) never leaves the daemon dead. */
+    while (system_getTermSignalState() == FALSE)
+    {
+        ret = initPowerlink(&opts);
+        if (ret == kErrorOk)
+            ret = initApp(pShm_l);
 
-    ret = initApp(pShm_l);
-    if (ret != kErrorOk)
-        goto Exit;
+        if (ret == kErrorOk)
+            loopMain();
 
-    loopMain();
+        /* Always tear the stack back down before a retry (or before exit). */
+        shutdownApp();
+        shutdownPowerlink();
 
-Exit:
-    shutdownApp();
-    shutdownPowerlink();
+        if (system_getTermSignalState() != FALSE)
+            break;
+
+        fprintf(stderr,
+                "[powerlinkd] stack stopped (last ret 0x%04x); "
+                "restarting in 2s...\n", ret);
+        /* Clear the liveness/operational flags so Python clients see the gap. */
+        __atomic_store_n(&pShm_l->flags, 0u, __ATOMIC_RELEASE);
+        system_msleep(2000);
+    }
+
     shm_destroy(pShm_l);
     system_exit();
 
-    return (ret == kErrorOk) ? 0 : 1;
+    return 0;
 }
 
 //============================================================================//
