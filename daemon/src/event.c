@@ -201,6 +201,17 @@ static tOplkError processCfmProgressEvent(const tCfmEventCnProgress* pProgress_p
                 pProgress_p->bytesDownloaded,
                 pProgress_p->totalNumberOfBytes);
     }
+    else
+    {
+        /* Trace every object as it is downloaded so we can see the LAST one the
+         * CN accepted before it drops off the bus (E_NMT_NO_STATUS_RES). */
+        printf("[powerlinkd]   CFM -> node %u write 0x%04X/%02X [%zu/%zu bytes]\n",
+               pProgress_p->nodeId,
+               pProgress_p->objectIndex,
+               pProgress_p->objectSubIndex,
+               pProgress_p->bytesDownloaded,
+               pProgress_p->totalNumberOfBytes);
+    }
 
     return kErrorOk;
 }
